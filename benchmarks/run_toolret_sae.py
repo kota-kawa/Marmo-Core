@@ -1042,7 +1042,8 @@ def stage_score(data: Data, args) -> dict:
         pairs: list[tuple[bool, bool]] = []
         necessity: list[tuple[bool, bool]] = []
         validity: list[tuple[bool, bool]] = []
-        agreed = [query for query in labelled if query.id in secondary and query.id in gts]
+        # ``parsed_labels`` returns only queries with a stored pool, so each of these has a ground truth.
+        agreed = [query for query in labelled if query.id in secondary]
         for query in agreed:
             first, other = substitutes_by_query[query.id], secondary[query.id]
             for gold in query.labels:

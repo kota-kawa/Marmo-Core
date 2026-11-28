@@ -119,6 +119,27 @@ class ScoreFromPublishedLabelsTests(TemporaryCache):
         report = sae.stage_score(data, _args(labels))
         self.assertEqual(report["queries"], {"labelled": 10, "dev": 4, "heldout": 3})
 
+    def test_agreement_covers_only_queries_with_a_pool_when_a_second_annotator_cache_exists(self) -> None:
+        data = _world()
+        labels = self.write_labels(_labels_payload(data))
+        # The second annotator's cache holds a reply for every query, made while every pool was stored.
+        replies = {}
+        for query in data.queries:
+            prompt, candidates = sae.label_prompt(data, query)
+            replies[sae.label_key("haiku", query, prompt, candidates)] = json.dumps(
+                {"R1": {"necessary": True, "substitutes": ["C1"]}})
+        sae.label_path("haiku").parent.mkdir(parents=True)
+        sae.label_path("haiku").write_text(json.dumps(replies), encoding="utf-8")
+        for query in data.queries:
+            if data.split(query) == "test":
+                del data.pools[query.id]
+        agreement = sae.stage_score(data, _args(labels))["annotator_agreement"]
+        self.assertEqual(agreement["queries"], {"dev": 4, "test": 0, "heldout": 3})
+        # Both annotators accept the same single substitute for each of the 7 queries.
+        self.assertEqual(agreement["necessity"], sae.kappa([(True, True)] * 7))
+        self.assertEqual(agreement["variant_validity"]["pairs"], 14)
+        self.assertEqual(agreement["substitute_pairs"]["observed_agreement"], 1.0)
+
     def test_missing_dev_pools_fail_and_name_the_commands(self) -> None:
         data = _world()
         for query in data.queries:
