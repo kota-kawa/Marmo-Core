@@ -220,9 +220,12 @@ class GroundedTaskSpecExtractor:
         if self.infer_prerequisites:
             scope = (
                 "List every capability the task needs: the operations the request states, and the "
-                "operations that are necessary to carry those out correctly, such as inspecting an "
-                "input before changing it, checking a result the request says must hold, or preparing "
-                "a change before it can be recorded."
+                "operations that are necessary to carry those out correctly. Walk through the whole "
+                "procedure a careful operator would follow from start to finish: inspecting each input "
+                "before using it, each stated operation, checking the result afterwards, and any step "
+                "that has to happen before a later one can (for example preparing a change before it "
+                "can be recorded). For a step the request does not state, quote the stated operation "
+                "it serves."
             )
         else:
             scope = "List every capability the task needs: the operations the request states."
@@ -232,7 +235,8 @@ class GroundedTaskSpecExtractor:
                 "Choose each capability from the numbered capability list below and answer with its "
                 "number. The list is everything the available resources declare; use an entry exactly "
                 "as written, and choose an entry only when the task really needs that operation on "
-                "that kind of object."
+                "that kind of object. Read the whole list before answering: when it offers an operation "
+                "that normally precedes or completes one you chose, the task needs that entry as well."
             )
             reference = "Capability list:\n" + "\n".join(
                 f"{index}. action={option.action} entity_type={option.entity_type} scope={option.scope} "
@@ -255,11 +259,13 @@ class GroundedTaskSpecExtractor:
             "1. " + scope + " For each capability, quote the exact words of the request that make it "
             "necessary: a verbatim substring of the request, without adding quotation marks.",
             "2. " + choose,
-            f"3. If the task needs a capability that is not in {source}, do not substitute a similar "
-            "one: report it under unmet. If the request does not identify what to act on, or can be "
-            "read in materially different ways, report that under ambiguities. Either report stops "
-            "the task for clarification, so use them only when they truly apply, and never guess in "
-            "order to avoid them.",
+            f"3. If the task needs an operation that nothing in {source} can accomplish, alone or "
+            "together with the others, do not substitute a similar one: report it under unmet. Putting "
+            "a result at its destination is normally part of the operation that produces it and is not "
+            "a separate capability. If you cannot tell which object or which outcome the request means, "
+            "report that under ambiguities; loose wording that leaves the task clear is not an "
+            "ambiguity. Either report stops the task for clarification, so use them only when they "
+            "truly apply, and never guess in order to avoid them.",
             f"Return exactly one {_TOOL_NAME} call.",
         ]
         if self.conventions:

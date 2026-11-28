@@ -315,6 +315,7 @@ class UngroundedExtractionTest(unittest.TestCase):
         self.assertEqual(
             grounded[4].replace("the numbered capability list below", "the vocabulary below"), ungrounded[4]
         )
+        self.assertIn("nothing in the vocabulary below can accomplish", ungrounded[4])
         self.assertEqual(grounded[5], ungrounded[5])
 
     def test_prerequisite_switch_and_conventions_change_only_their_own_text(self) -> None:
@@ -325,15 +326,9 @@ class UngroundedExtractionTest(unittest.TestCase):
 
         self.assertIn("necessary to carry those out correctly", default)
         self.assertNotIn("necessary to carry those out correctly", stated_only)
-        self.assertEqual(
-            stated_only,
-            default.replace(
-                ", and the operations that are necessary to carry those out correctly, such as inspecting an "
-                "input before changing it, checking a result the request says must hold, or preparing "
-                "a change before it can be recorded.",
-                ".",
-            ),
-        )
+        start = default.index(", and the operations that are necessary")
+        end = default.index(" For each capability, quote")
+        self.assertEqual(stated_only, default[:start] + "." + default[end:])
         self.assertEqual(with_conventions.replace("Known conventions: X\n", ""), default)
 
     def test_version_and_hash_must_be_given_together(self) -> None:
