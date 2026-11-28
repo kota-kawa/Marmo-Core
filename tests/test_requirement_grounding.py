@@ -327,7 +327,7 @@ class UngroundedExtractionTest(unittest.TestCase):
         self.assertIn("necessary to carry those out correctly", default)
         self.assertNotIn("necessary to carry those out correctly", stated_only)
         start = default.index(", and the operations that are necessary")
-        end = default.index(" For each capability, quote")
+        end = default.index(" For each capability, give as evidence")
         self.assertEqual(stated_only, default[:start] + "." + default[end:])
         self.assertEqual(with_conventions.replace("Known conventions: X\n", ""), default)
 
