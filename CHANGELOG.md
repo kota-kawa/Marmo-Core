@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   candidate pools were rebuilt, so rows are not comparable with the earlier
   table. The pools stage accepts a query without text and scoring from the
   published labels no longer needs pools for the split that is not scored.
+  The 100k ANN comparison with real embeddings is re-measured with an
+  independent embedding cache per arm: the first build takes about 48 minutes
+  for flat ANN and 49 minutes for the namespace hierarchy, almost all of it
+  document embedding (the earlier 5.9 seconds for the hierarchy reused the
+  other arm's embeddings).
   - ベンチマーク: `benchmarks/_claude_cli.py` は、利用者の設定を外して Claude CLI を起動し
     （`--safe-mode --strict-mcp-config --disable-slash-commands`）、出力の上限を設定して、
     呼び出しごとの公表価格での費用を読みます。ToolRet の段のスクリプトは `--spend-cap-usd` と
@@ -33,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     空のキャッシュから公開ラベルで測り直し、版 2 の指標も載せました。候補プールを作り直したので、
     以前の表とは行ごとに比べられません。候補プールの段は本文が空のクエリを受け付け、公開ラベルからの
     採点は、採点しない分割のプールを要求しなくなりました。
+    実埋め込みでの 100k の ANN 比較は、アームごとに独立した埋め込みキャッシュで測り直しました。
+    初回構築は flat ANN が約 48 分、namespace 階層型が約 49 分で、ほぼすべてが文書の埋め込みです
+    （以前の階層型の 5.9 秒は、もう一方のアームの埋め込みを再利用した値でした）。
 
 - Raise the minimum supported Python version to 3.11 following the end of
   upstream support for Python 3.10.

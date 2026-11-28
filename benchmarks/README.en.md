@@ -527,14 +527,22 @@ python3 benchmarks/run_ann_scale_benchmark.py --size 100000 --embedding model
 
 | 100k / BAAI/bge-small-en-v1.5 | gold recall@50 | Set F1 | p50 / p95 |
 |---|---:|---:|---:|
-| flat ANN | 0.475 | 0.471 | 45.7 / 260.7 ms |
-| hier-namespace | **0.554** | **0.558** | 73.0 / **105.3 ms** |
+| flat ANN | 0.475 | 0.471 | **28.8** / 140.7 ms |
+| hier-namespace | **0.554** | **0.558** | 80.7 / **130.7 ms** |
 
-With the hash control, flat ANN outperforms the hierarchy on both quality metrics and also has shorter p50 / p95. With real embeddings, the hierarchy improves recall by 0.079 and Set F1 by 0.087, and reduces p95 by 155.4ms. Flat ANN has a 27.2ms shorter p50, so it still has a median-latency advantage with real embeddings. Since hash is a non-semantic control, use the BGE rows for conclusions about semantic search. This is a limited evaluation of 34 scenarios; generalization to other embedding models or catalog distributions has not been confirmed.
+With the hash control, flat ANN outperforms the hierarchy on both quality metrics and also has shorter p50 / p95. With real embeddings, the hierarchy improves recall by 0.079 and Set F1 by 0.087, and reduces p95 by 10.0ms. Flat ANN has a 51.8ms shorter p50, so it still has a median-latency advantage with real embeddings. The real-embedding table was re-measured on 2026-11-29 and the hash table is the 2026-09 measurement; the machine state and the Marmo-Core version differ, so latencies are not compared across the two tables. Since hash is a non-semantic control, use the BGE rows for conclusions about semantic search. This is a limited evaluation of 34 scenarios; generalization to other embedding models or catalog distributions has not been confirmed.
 
-The initial flat ANN index build with BGE took 2,953.6 seconds (about 49.2 minutes), including embedding computation; the index itself was 286,262,656 bytes (about 273 MiB). This is a cold build on the measurement machine, separated from warm search latency. All values are recorded in the same run’s [`ann-scale-model-100000.json`](results/ann-scale-model-100000.json).
+The first build is measured with an independent embedding provider (cache) per arm. In both arms, embedding the 100,000 documents is almost all of the time (#80).
 
-The current `run_ann_scale_benchmark.py` measures each arm's first build with its own embedding provider (cache) and records document and query embedding time separately under `cold_start` in the result JSON. In the results above (measured 2026-09) the hierarchy reused the embeddings the flat arm had already computed, so its `warmup_seconds` is not an independent first-build cost (#80; quality metrics and warm latency are unaffected, and the re-measurement has not been run).
+| First build, 100k / BAAI/bge-small-en-v1.5 | First build, total | Of which document embedding | Everything else |
+|---|---:|---:|---:|
+| flat ANN | 2,865.9 s (about 47.8 min) | 2,850.5 s | 15.4 s (of which building the ANN index 9.0 s) |
+| hier-namespace | 2,955.3 s (about 49.3 min) | 2,948.5 s | 6.7 s |
+
+- The flat ANN index itself is 286,262,656 bytes (about 273 MiB).
+- With the vectors already embedded, the first preparation takes about 15 seconds for flat ANN and 7 seconds for the hierarchy. The difference between the two first builds (about 89 seconds, 3%) is almost entirely a difference in embedding time. The two arms embed the same 100,000 documents with the same model, one after the other, and the measurement was not repeated, so it is not read as a difference between the methods.
+- This is a cold build on an 8-core machine, run alone with other work stopped (ONNX / CPU), and is separate from warm search latency. All values are recorded in the same run's [`ann-scale-model-100000.json`](results/ann-scale-model-100000.json) under `warmup_seconds`, `cold_start` and `flat_ann_index_seconds_*`.
+- In the earlier measurement (2026-09) the hierarchy reused the embeddings the flat arm had already computed, so its first build was recorded as 5.9 seconds, which was not an independent first-build cost. The quality metrics (recall, Set F1) are the same as before.
 
 ## ToolRet: Large-scale, multi-tool selection on a public benchmark
 
