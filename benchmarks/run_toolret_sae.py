@@ -100,6 +100,7 @@ from marmo_core import (  # noqa: E402
     SelectionContext,
     SelectionResult,
 )
+from marmo_core.budget import BudgetExceededError  # noqa: E402
 from marmo_core.llm import ChatMessage, LLMProvider  # noqa: E402
 
 import toolret  # noqa: E402
@@ -432,10 +433,17 @@ def run_jobs(jobs: list, work: Callable, caches: dict[Path, LockedCache], worker
     lock = threading.Lock()
     done = 0
 
+    stopped: list[BudgetExceededError] = []
+
     def wrapped(job) -> None:
         nonlocal done
+        if stopped:
+            return
         try:
             work(job)
+        except BudgetExceededError as error:  # the spend cap: no later job would be admitted either
+            stopped.append(error)
+            return
         except Exception as error:  # a failed call is retried on the next run
             print(f"  job failed: {type(error).__name__}: {str(error)[:200]}", flush=True)
         with lock:
@@ -449,6 +457,8 @@ def run_jobs(jobs: list, work: Callable, caches: dict[Path, LockedCache], worker
         list(executor.map(wrapped, jobs))
     for path, cache in caches.items():
         save_cache(path, cache)
+    if stopped:
+        raise SystemExit(f"stopped after {done} of {len(jobs)} jobs, replies so far are saved: {stopped[0]}")
 
 
 SPEND_LEDGER: SpendLedger | None = None  # set by main() from --spend-cap-usd / --spend-ledger

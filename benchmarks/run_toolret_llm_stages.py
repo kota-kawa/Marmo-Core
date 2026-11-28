@@ -213,10 +213,13 @@ def main() -> None:
                     save(cache_path, cache)
                 print(f"  {done}/{len(jobs)}", flush=True)
 
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        list(pool.map(work, jobs))
-    for cache_path, cache in caches.items():
-        save(cache_path, cache)
+    try:
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            list(pool.map(work, jobs))
+    finally:
+        # Also when the spend cap stops the run: the replies received so far are paid for.
+        for cache_path, cache in caches.items():
+            save(cache_path, cache)
     print("done", {str(path.name): len(cache) for path, cache in caches.items()})
     if ledger is not None:
         print("spend ledger", ledger.snapshot())

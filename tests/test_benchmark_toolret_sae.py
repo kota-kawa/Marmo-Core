@@ -19,6 +19,7 @@ sys.path.insert(0, str(BENCHMARKS))
 import run_toolret_sae as sae  # noqa: E402
 import toolret  # noqa: E402
 from marmo_core import SelectionResult  # noqa: E402
+from marmo_core.budget import BudgetExceededError  # noqa: E402
 from run_toolret_benchmark import split_of  # noqa: E402
 
 TOOLS = [f"t{number:02d}" for number in range(30)]
@@ -391,6 +392,26 @@ class FreshSplitStageTests(TemporaryCache):
         self.assertEqual(payload["overlap_with_prior"]["same_text_other_id"], 0)
         with self.assertRaises(SystemExit):
             sae.stage_fresh_heldout(data, 1000, output)
+
+
+class RunJobsTests(TemporaryCache):
+    def test_a_budget_refusal_stops_the_jobs_saves_the_replies_and_exits(self) -> None:
+        path = self.root / "replies.json"
+        cache = sae.LockedCache()
+        ran: list[int] = []
+
+        def work(job: int) -> None:
+            ran.append(job)
+            if job == 2:
+                raise BudgetExceededError("CLI spend cap reached")
+            if job == 1:
+                raise ValueError("an ordinary failure is retried on the next run")
+            cache[str(job)] = "reply"
+
+        with self.assertRaisesRegex(SystemExit, "spend cap reached"):
+            sae.run_jobs([0, 1, 2, 3, 4], work, {path: cache}, workers=1)
+        self.assertEqual(ran, [0, 1, 2])
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"0": "reply"})
 
 
 class MissingDecompositionTests(unittest.TestCase):

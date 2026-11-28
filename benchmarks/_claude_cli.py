@@ -50,8 +50,12 @@ class SpendLimitError(BudgetExceededError):
     """
 
 
-class SpendLedgerError(RuntimeError):
-    """The ledger file exists but cannot be read: its total is unknown, so no call is admitted."""
+class SpendLedgerError(BudgetExceededError):
+    """The ledger file exists but cannot be read: its total is unknown, so no call is admitted.
+
+    A ``BudgetExceededError`` for the same reason as ``SpendLimitError``: the
+    call was not sent, and that must not be stored as an empty reply.
+    """
 
 
 # Benchmarks may call only these model families through the CLI, to keep
@@ -129,7 +133,7 @@ class SpendLedger:
                     for key in _STATE:
                         if isinstance(state[key], bool) or not math.isfinite(state[key]) or state[key] < 0:
                             raise ValueError(key)
-                except (ValueError, KeyError, TypeError) as error:
+                except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
                     # An empty or damaged file must not read as "nothing spent yet".
                     raise SpendLedgerError(f"spend ledger {self.path} is unreadable ({error}); "
                                            "restore it or move it away before calling a model") from error

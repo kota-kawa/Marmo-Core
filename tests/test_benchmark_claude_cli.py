@@ -24,7 +24,7 @@ from _claude_cli import (  # noqa: E402
     check_model,
     worst_case_usd,
 )
-from marmo_core import ChatMessage  # noqa: E402
+from marmo_core import ChatMessage, LLMQueryDecomposer  # noqa: E402
 from marmo_core.budget import BudgetExceededError  # noqa: E402
 
 # Mimics the CLI's parsing: ``--tools`` consumes every following value that is
@@ -104,7 +104,9 @@ class SpendLedgerTests(unittest.TestCase):
 
     def test_an_empty_or_damaged_ledger_is_not_read_as_nothing_spent(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            for content in ("", "{", '{"charged_usd": NaN, "reserved_usd": 0, "calls": 0, "unknown_cost_calls": 0, '
+            huge = '{"charged_usd": 1' + "0" * 400 + ', "reserved_usd": 0, "calls": 0, "unknown_cost_calls": 0, ' \
+                   '"refused_calls": 0, "underestimated_calls": 0}'
+            for content in ("", "{", huge, '{"charged_usd": NaN, "reserved_usd": 0, "calls": 0, "unknown_cost_calls": 0, '
                                      '"refused_calls": 0, "underestimated_calls": 0}'):
                 path = Path(directory) / "ledger.json"
                 path.write_text(content, encoding="utf-8")
@@ -121,8 +123,32 @@ class SpendLedgerTests(unittest.TestCase):
         self.assertEqual((state["charged_usd"], state["reserved_usd"], state["underestimated_calls"]), (0.4, 0.0, 1))
         self.assertNotIn("outcome", state)
 
-    def test_a_refused_call_is_a_budget_error_that_llm_components_re_raise(self) -> None:
+    def test_a_failed_replacement_leaves_the_previous_ledger_and_no_temporary_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ledger.json"
+            ledger = SpendLedger(path, 1.0)
+            ledger.reserve(0.1)
+            ledger.settle(0.1, 0.4)
+            before = path.read_text(encoding="utf-8")
+            with mock.patch("_claude_cli.os.replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+                ledger.reserve(0.1)
+            self.assertEqual(path.read_text(encoding="utf-8"), before)
+            self.assertEqual(sorted(item.name for item in Path(directory).iterdir()), ["ledger.json", "ledger.json.lock"])
+
+    def test_a_call_that_is_not_admitted_is_raised_by_llm_components_and_not_cached(self) -> None:
         self.assertTrue(issubclass(SpendLimitError, BudgetExceededError))
+        for content, error in (('{"charged_usd": 1.0, "reserved_usd": 0, "calls": 1, "unknown_cost_calls": 0, '
+                                '"refused_calls": 0, "underestimated_calls": 0}', SpendLimitError), ("", SpendLedgerError)):
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "ledger.json"
+                path.write_text(content, encoding="utf-8")
+                provider = ClaudeCLIProvider("haiku", executable=_script(directory, "sys.exit(1)\n"), attempts=1,
+                                             ledger=SpendLedger(path, 1.0))
+                cache: dict = {}
+                with self.assertRaises(error):
+                    LLMQueryDecomposer(provider, cache=cache).decompose("find a flight and book a hotel")
+                self.assertEqual(cache, {})
+                self.assertFalse(Path(directory, "claude.calls").exists(), "the CLI must not start")
 
 
 class ClaudeCLIProviderTests(unittest.TestCase):
@@ -214,6 +240,16 @@ class ClaudeCLIProviderTests(unittest.TestCase):
             self.assertEqual(Path(executable + ".calls").read_text(), "xx")
         self.assertEqual((state["calls"], state["unknown_cost_calls"], state["reserved_usd"]), (2, 2, 0.0))
         self.assertAlmostEqual(state["charged_usd"], 2 * worst_case_usd("haiku", "", "hello"))
+
+    def test_a_retry_is_refused_when_the_cap_holds_only_one_attempt(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            executable = _script(directory, "sys.exit(1)\n")
+            ledger = SpendLedger(Path(directory) / "ledger.json", cap_usd=1.5 * worst_case_usd("haiku", "", "hello"))
+            provider = ClaudeCLIProvider("haiku", executable=executable, attempts=2, ledger=ledger)
+            with mock.patch("_claude_cli.time.sleep"), self.assertRaises(SpendLimitError):
+                provider.complete([ChatMessage(role="user", content="hello")])
+            self.assertEqual(Path(executable + ".calls").read_text(), "x")
+            self.assertEqual(ledger.snapshot()["refused_calls"], 1)
 
     def test_a_timeout_and_a_refusal_release_their_reservations(self) -> None:
         for body, timeout, error in (("time.sleep(5)\n", 0.2, Exception),
