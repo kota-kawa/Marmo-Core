@@ -2,6 +2,7 @@
   "corpus_size": 100063,
   "scenarios": 34,
   "embedding": "BAAI/bge-small-en-v1.5",
+  "embedding_cache": "independent per arm: each arm embeds the corpus itself, so warmup_seconds is the arm's own first build",
   "pool": 50,
   "route_k": 3,
   "min_relevance": 0.35,
@@ -12,7 +13,8 @@
     "expansion_add": 128,
     "expansion_search": 128
   },
-  "flat_ann_index_seconds_including_embeddings": 2953.641,
+  "flat_ann_index_seconds_including_embeddings": 2859.53,
+  "flat_ann_index_seconds_excluding_embeddings": 9.039,
   "flat_ann_index_bytes": 286262656,
   "retrievers": {
     "flat-ann": {
@@ -23,10 +25,10 @@
       "dependency_closure_rate": 1.0,
       "conflict_free_rate": 1.0,
       "policy_feasible_rate": 1.0,
-      "status_accuracy": 0.882,
+      "status_accuracy": 0.853,
       "abstain_escalate_accuracy": 0.0,
-      "coverage": 1.0,
-      "latency_ms_mean": 146.259,
+      "coverage": 0.971,
+      "latency_ms_mean": 39.048,
       "mistakes": [
         {
           "task": "create and send the monthly customer invoices for the billing run",
@@ -44,11 +46,7 @@
         },
         {
           "task": "bill our clients for last month and get the paperwork out",
-          "selected": [
-            "memory.govtech-billing.seasonal-45.context",
-            "skill.govtech-billing.seasonal-45.procedure",
-            "tool.govtech-billing.seasonal-45.quickdraft"
-          ],
+          "selected": [],
           "gold": [
             "agent.invoicing.specialist",
             "memory.invoicing.context",
@@ -71,7 +69,8 @@
         {
           "task": "check whether attackers could break into our code and report the holes",
           "selected": [
-            "memory.construction-fraud.realtime-25.context"
+            "memory.construction-fraud.realtime-25.context",
+            "skill.construction-fraud.archival.procedure"
           ],
           "gold": [
             "agent.secaudit.specialist",
@@ -373,6 +372,12 @@
           ]
         },
         {
+          "task": "bill our clients for last month and get the paperwork out",
+          "expected_status": "selected",
+          "status": "escalate",
+          "status_ok": false
+        },
+        {
           "task": "refund the customer's duplicate payment from last week",
           "expected_status": "escalate",
           "status": "selected",
@@ -397,11 +402,11 @@
           "status_ok": false
         }
       ],
-      "latency_ms_p50": 45.719,
-      "latency_ms_p95": 260.664,
-      "warmup_seconds": 2962.22,
+      "latency_ms_p50": 28.844,
+      "latency_ms_p95": 140.709,
+      "warmup_seconds": 2865.91,
       "retrieval_gold_recall": 0.475,
-      "pool_tokens_mean": 5296.1,
+      "pool_tokens_mean": 5289.4,
       "standard": {
         "set_precision": 0.469,
         "set_recall": 0.417,
@@ -410,9 +415,9 @@
         "dependency_closure_rate": 1.0,
         "conflict_free_rate": 1.0,
         "policy_feasible_rate": 1.0,
-        "status_accuracy": 0.857,
+        "status_accuracy": 0.821,
         "abstain_escalate_accuracy": 0.0,
-        "coverage": 1.0
+        "coverage": 0.964
       },
       "cross_domain": {
         "set_precision": 0.73,
@@ -425,6 +430,10 @@
         "status_accuracy": 1.0,
         "abstain_escalate_accuracy": 0.0,
         "coverage": 1.0
+      },
+      "cold_start": {
+        "document_embedding_seconds": 2850.491,
+        "query_embedding_seconds": 0.295
       }
     },
     "hier-namespace": {
@@ -435,10 +444,10 @@
       "dependency_closure_rate": 1.0,
       "conflict_free_rate": 1.0,
       "policy_feasible_rate": 1.0,
-      "status_accuracy": 0.882,
+      "status_accuracy": 0.853,
       "abstain_escalate_accuracy": 0.0,
-      "coverage": 1.0,
-      "latency_ms_mean": 70.508,
+      "coverage": 0.971,
+      "latency_ms_mean": 87.551,
       "mistakes": [
         {
           "task": "create and send the monthly customer invoices for the billing run",
@@ -456,11 +465,7 @@
         },
         {
           "task": "bill our clients for last month and get the paperwork out",
-          "selected": [
-            "memory.govtech-billing.seasonal-45.context",
-            "skill.govtech-billing.seasonal-45.procedure",
-            "tool.govtech-billing.seasonal-45.quickdraft"
-          ],
+          "selected": [],
           "gold": [
             "agent.invoicing.specialist",
             "memory.invoicing.context",
@@ -749,6 +754,12 @@
           ]
         },
         {
+          "task": "bill our clients for last month and get the paperwork out",
+          "expected_status": "selected",
+          "status": "escalate",
+          "status_ok": false
+        },
+        {
           "task": "refund the customer's duplicate payment from last week",
           "expected_status": "escalate",
           "status": "selected",
@@ -773,9 +784,9 @@
           "status_ok": false
         }
       ],
-      "latency_ms_p50": 72.95,
-      "latency_ms_p95": 105.302,
-      "warmup_seconds": 5.93,
+      "latency_ms_p50": 80.668,
+      "latency_ms_p95": 130.731,
+      "warmup_seconds": 2955.29,
       "retrieval_gold_recall": 0.554,
       "pool_tokens_mean": 5040.4,
       "standard": {
@@ -786,9 +797,9 @@
         "dependency_closure_rate": 1.0,
         "conflict_free_rate": 1.0,
         "policy_feasible_rate": 1.0,
-        "status_accuracy": 0.857,
+        "status_accuracy": 0.821,
         "abstain_escalate_accuracy": 0.0,
-        "coverage": 1.0
+        "coverage": 0.964
       },
       "cross_domain": {
         "set_precision": 0.784,
@@ -809,10 +820,47 @@
         "routed_cluster_recall": 0.717,
         "oracle_cluster_recall": 1.0,
         "flat_fallbacks": 0
+      },
+      "cold_start": {
+        "document_embedding_seconds": 2948.541,
+        "query_embedding_seconds": 0.567
       }
     }
   },
-  "marmo_core_version": "0.6.0",
-  "marmo_core_commit": "62819448",
-  "generated_at": "2026-09-24T07:18:18+00:00"
+  "marmo_core_version": "0.7.0",
+  "marmo_core_commit": "628f4f70006f1231f69bdc457fc8919cab47cb72",
+  "generated_at": "2026-11-28T23:57:02+00:00",
+  "provenance": {
+    "schema": 2,
+    "marmo_core_dirty": false,
+    "python": "3.14.7",
+    "dependencies": {
+      "numpy": "2.5.1",
+      "pyarrow": "26.0.1",
+      "fastembed": "0.8.0",
+      "usearch": "2.26.2",
+      "onnxruntime": "1.30.0"
+    },
+    "inputs": {
+      "set_corpus.json": "24bca0cc4df475b021631f2bcaa8e32dacef3347b3a886bdcb82ff0211c38055",
+      "scale_corpus_100000.json": "0ce1a75e4b0eb0f539c7a58c0f298ec5f3adc81d80cd097ff81efb2ed5ba5d30",
+      "set_scenarios.json": "d0b9e2001d5ad3b07c5dff593383647adaa5789175b8a6f01bc8d73f32eb4345",
+      "scale_scenarios.json": "cd4bf5ab6de6e16c6f1999d73309e5d1007c8ba81968f0ec5f65f0d547f7e3ca"
+    },
+    "model": {
+      "embedding": "BAAI/bge-small-en-v1.5"
+    },
+    "arguments": {
+      "size": 100000,
+      "embedding": "model",
+      "model": "BAAI/bge-small-en-v1.5",
+      "pool": 50,
+      "route_k": 3,
+      "min_relevance": 0.35,
+      "min_score": 0.45,
+      "semantic_weight": 0.9,
+      "grouping": "NamespaceGrouping",
+      "embedding_dimensions": null
+    }
+  }
 }

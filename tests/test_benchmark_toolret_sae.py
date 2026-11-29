@@ -19,6 +19,7 @@ sys.path.insert(0, str(BENCHMARKS))
 import run_toolret_sae as sae  # noqa: E402
 import toolret  # noqa: E402
 from marmo_core import SelectionResult  # noqa: E402
+from marmo_core.budget import BudgetExceededError  # noqa: E402
 from run_toolret_benchmark import split_of  # noqa: E402
 
 TOOLS = [f"t{number:02d}" for number in range(30)]
@@ -109,6 +110,36 @@ class ScoreFromPublishedLabelsTests(TemporaryCache):
         self.assertEqual(report["queries"], {"labelled": 10, "dev": 4, "heldout": 3})
         self.assertEqual(report["valid_variants"]["heldout"]["S"], 3)
         self.assertIn("actionable_escalation", report["methods"]["greedy"]["heldout"])
+
+    def test_labels_of_a_split_that_is_not_scored_need_no_pool(self) -> None:
+        data = _world()
+        labels = self.write_labels(_labels_payload(data))
+        for query in data.queries:
+            if data.split(query) == "test":
+                del data.pools[query.id]
+        report = sae.stage_score(data, _args(labels))
+        self.assertEqual(report["queries"], {"labelled": 10, "dev": 4, "heldout": 3})
+
+    def test_agreement_covers_only_queries_with_a_pool_when_a_second_annotator_cache_exists(self) -> None:
+        data = _world()
+        labels = self.write_labels(_labels_payload(data))
+        # The second annotator's cache holds a reply for every query, made while every pool was stored.
+        replies = {}
+        for query in data.queries:
+            prompt, candidates = sae.label_prompt(data, query)
+            replies[sae.label_key("haiku", query, prompt, candidates)] = json.dumps(
+                {"R1": {"necessary": True, "substitutes": ["C1"]}})
+        sae.label_path("haiku").parent.mkdir(parents=True)
+        sae.label_path("haiku").write_text(json.dumps(replies), encoding="utf-8")
+        for query in data.queries:
+            if data.split(query) == "test":
+                del data.pools[query.id]
+        agreement = sae.stage_score(data, _args(labels))["annotator_agreement"]
+        self.assertEqual(agreement["queries"], {"dev": 4, "test": 0, "heldout": 3})
+        # Both annotators accept the same single substitute for each of the 7 queries.
+        self.assertEqual(agreement["necessity"], sae.kappa([(True, True)] * 7))
+        self.assertEqual(agreement["variant_validity"]["pairs"], 14)
+        self.assertEqual(agreement["substitute_pairs"]["observed_agreement"], 1.0)
 
     def test_missing_dev_pools_fail_and_name_the_commands(self) -> None:
         data = _world()
@@ -361,6 +392,34 @@ class FreshSplitStageTests(TemporaryCache):
         self.assertEqual(payload["overlap_with_prior"]["same_text_other_id"], 0)
         with self.assertRaises(SystemExit):
             sae.stage_fresh_heldout(data, 1000, output)
+
+
+class RunJobsTests(TemporaryCache):
+    def test_a_budget_refusal_stops_the_jobs_saves_the_replies_and_exits(self) -> None:
+        path = self.root / "replies.json"
+        cache = sae.LockedCache()
+        ran: list[int] = []
+
+        def work(job: int) -> None:
+            ran.append(job)
+            if job == 2:
+                raise BudgetExceededError("CLI spend cap reached")
+            if job == 1:
+                raise ValueError("an ordinary failure is retried on the next run")
+            cache[str(job)] = "reply"
+
+        with self.assertRaisesRegex(SystemExit, "spend cap reached"):
+            sae.run_jobs([0, 1, 2, 3, 4], work, {path: cache}, workers=1)
+        self.assertEqual(ran, [0, 1, 2])
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"0": "reply"})
+
+
+class MissingDecompositionTests(unittest.TestCase):
+    def test_a_query_without_text_is_not_reported_as_missing_a_decomposition(self) -> None:
+        queries = [SimpleNamespace(id="q1", query="find a flight"), SimpleNamespace(id="q2", query="  "),
+                   SimpleNamespace(id="q3", query="book a hotel"), SimpleNamespace(id="q4", query="rent a car")]
+        missing = sae.missing_decompositions(queries, {"q4": []}, {"find a flight": "[]"})
+        self.assertEqual([query.id for query in missing], ["q3"])
 
 
 if __name__ == "__main__":
