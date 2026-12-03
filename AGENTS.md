@@ -102,6 +102,7 @@ Marmo-Core は、Object Routing を実装する公開 Python ライブラリで�
 - `-W error::ResourceWarning` は省略しない。CI がこの形で走るため、閉じ忘れたファイルやソケットはアサーションが通っても落ちる。
 - 手元の Python が `requires-python` の下限（現在 3.11）より新しい場合は、下限のインタープリタでも全テストを回す（`docs/knowledge/development_conventions.md` の「コマンド」）。無ければ PR 本文にその旨を書き、CI の下限のジョブを確認する。
 - 修正には回帰テストを付け、「修正を戻すとそのテストが落ちる」ことを確認する。モック LLM のテストだけでは実プロバイダとの不整合は検出できない（`docs/knowledge/lessons_from_history.md`）。
+- AI が自分の変更のために書いたテストは実装をなぞるだけになりやすいので、理由がない限り追加しない。
 - 追跡ファイルを追加したら `check-manifest` を回す。sdist に入れるなら `MANIFEST.in`、リポジトリ専用なら `pyproject.toml` の `[tool.check-manifest] ignore` に追加する。
 - 実行時に読まれる環境変数の一覧は `.env.example` が正本で、`python3 scripts/check_env_documentation.py` がコードの読み取りと記載の同期を検証する。環境変数を追加・削除したら同じ変更で `.env.example` も更新する。現在あるのは LLM プロバイダーの API キー（`OPENAI_API_KEY`、`ANTHROPIC_API_KEY`）、モデル設定（`OPENAI_MODEL`、`ANTHROPIC_MODEL`、`ANTHROPIC_MAX_TOKENS`、`OPENAI_EMBEDDING_MODEL` など）、通知 webhook（`MARMO_NOTIFICATION_<DESTINATION>_URL`）である。
 - テストを実行できない場合は、その理由を最終報告に記載する。
