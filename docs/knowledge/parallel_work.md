@@ -21,11 +21,14 @@
 
 ```bash
 git -C /path/to/Marmo-Core fetch origin
-git -C /path/to/Marmo-Core worktree add ../Marmo-Core-<topic> -b <type>/<topic> origin/main
-cd ../Marmo-Core-<topic>
+git -C /path/to/Marmo-Core worktree add /path/to/workspace/.worktrees/core-<topic> -b <type>/<topic> origin/main
+cd /path/to/workspace/.worktrees/core-<topic>
 python -m pip install -e '.[dev]'        # editable install は worktree ごとに必要
 ```
 
+- worktree はワークスペース直下の `.worktrees` ディレクトリにまとめ、絶対パスで作る。`-C` を付けた
+  `worktree add` に相対パスを渡すと、リポジトリの中に作られる。
+- 作る前に `git worktree list` を見て、マージ済みの worktree が残っていたら先に片付ける。
 - `.env` は git 管理外なので新しい worktree には無い。モック LLM のテストとベンチマークの
   非 LLM 構成は `.env` 無しで動く。実モデルの確認が要る作業だけ、`.env.example` を見て
   必要な変数を **環境変数として** 渡す（`.env` をコピーして中身を読まない）。
@@ -57,8 +60,17 @@ python -m pip install -e '.[dev]'        # editable install は worktree ごと�
 ## 終わったら
 
 ```bash
-git -C /path/to/Marmo-Core worktree remove ../Marmo-Core-<topic>
-git -C /path/to/Marmo-Core branch -d <type>/<topic>        # マージ後
+git -C /path/to/workspace/.worktrees/core-<topic> status --porcelain   # 未コミットのファイルが無いことを確かめる
+git -C /path/to/Marmo-Core worktree remove /path/to/workspace/.worktrees/core-<topic>
+git -C /path/to/Marmo-Core branch -D <type>/<topic>        # PR がマージ済みであることを gh pr view で確かめてから
+git -C /path/to/Marmo-Core pull --ff-only                  # 主作業ツリーを origin/main に合わせる
 ```
+
+- PR がマージされたら、その作業のうちに片付ける。後回しにすると worktree が増え、どれが生きている
+  作業か分からなくなる（2026-12-10 の時点で 24 個あり、大半がマージ済みだった）。
+- squash マージではブランチが `main` の祖先にならないので、`branch -d` では消せない。
+- 未コミットのファイルが残っている場合は、コミットするか、捨ててよいかをユーザーに確認する。
+- `research/*` ブランチを消す前に、`Object-Routing-Research` が固定している commit に `exp/` タグが
+  付いていることを確かめる（`AGENTS.md` の「文書と作業場所を散らかさない」）。
 
 `main` への連続マージは、直前のマージの CI 完了を待ってから行う（`AGENTS.md`）。
