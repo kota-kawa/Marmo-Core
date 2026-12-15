@@ -5,6 +5,9 @@
 LLM の呼び方、計算資源、長時間ジョブの守り方である。
 
 「検証済み」はこの手順で実際に動かした環境、「未検証」は推奨だが手順をまだ通していないもの。
+どの実験をどのモデルで測るかは、ここでは決めない。研究の次の実験は Object-Routing-Research の
+[evaluation_plan.md](https://github.com/kota-kawa/Object-Routing-Research/blob/main/evaluation_plan.md) の「次にやること」、
+使うモデルは同じ文書の「モデルと共通の条件」にある。この文書は、環境ごとの呼び方と制約だけを書く。
 「公式文書」は、各サービスの公式の文書で確かめたことで、日付はその確認日である。実際の環境と食い違ったら、
 実際の環境を書き、文書の側の記述は消す。
 過去の失敗の具体例は `lessons_from_history.md`、各ベンチマークのコマンドと結果の読み方は
@@ -67,7 +70,7 @@ python3 benchmarks/run_forgery_benchmark.py                                  # L
 | 計算資源 | CPU 4 コア、RAM 15GB、GPU なし |
 | LLM | `claude -p`（`benchmarks/_claude_cli.py` の `ClaudeCLIProvider`）。API キー不要 |
 | 並列度 | 6〜8 並列で約 1.4 呼び出し/秒（Sonnet。Haiku も同程度） |
-| ベンチマークで使えるモデル | **Haiku 5.5 だけ**（`--model haiku`。2026-11 時点で `claude-haiku-5-5` を指す）。Sonnet は使わない |
+| ベンチマークで使えるモデル | **Haiku 5.5 だけ**（`--model haiku`。2026-11 時点で `claude-haiku-5-5` を指す）。Sonnet は使わない。Codex のクラウドで使う GPT のモデルは 3 節 |
 | 利用上限 | 5 時間ごとの上限と週の上限がある。`You've hit your 5-hour limit` などで失敗する。Sonnet は約 1,100 回で 5 時間の上限に達した（2026-11） |
 | 外部ネットワーク | プロキシ経由で HuggingFace（データとモデル）と PyPI に届いた（2026-11）。公式文書（2026-12-15）では、既定の「Limited」が許可する先は PyPI、GitHub、`*.amazonaws.com` などで、`huggingface.co` は含まれない。届かないときは、環境の設定で許可するか「Full」にする |
 | 持続性 | ワーカーが再起動すると、裏で動くプロセスが止まる。リポジトリ内のファイル（`benchmarks/cache/` を含む）と scratchpad は残る。ただし公式文書（2026-12-15）では、使われない時間が続くと VM が回収され、ファイルが失われることがある。結果とキャッシュは区切りごとに push する |

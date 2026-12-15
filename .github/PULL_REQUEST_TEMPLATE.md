@@ -13,6 +13,9 @@
 
 ## 変更内容 / Changes
 
+<!-- 実装・方針・Issue の状態が変わって古くなる記述（README、docs、ADR、ロードマップの #35、研究リポジトリの evaluation_plan.md）は、同じ PR で直す。 -->
+<!-- Fix in this PR any statement the change makes stale (README, docs, ADRs, the roadmap #35, evaluation_plan.md in the research repository). -->
+
 -
 
 ## テスト / Testing
