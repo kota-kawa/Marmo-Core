@@ -2,7 +2,7 @@
 
 Memory・Skill・Tool・Agent の共通登録、検索から集合選択への2段構成、Kernel の
 活性化・実行ゲートを維持し、要求の充足を明示する研究用 API である。
-研究計画と未完了の評価は [Research issue 78](https://github.com/kota-kawa/Object-Routing-Research/issues/78) で管理する。
+研究の次の実験は Object-Routing-Research の [evaluation_plan.md](https://github.com/kota-kawa/Object-Routing-Research/blob/main/evaluation_plan.md) の「次にやること」、研究のロードマップは Issue #35 にある。
 
 ## 要求と資源契約
 
