@@ -171,3 +171,18 @@ python3 benchmarks/run_forgery_benchmark.py                                  # L
 | base 級以上の埋め込みモデル | ローカルの GPU か AWS の GPU インスタンス |
 | Docker イメージでの確認 | ローカル（クラウドで Docker が使えるかはセッションで確かめる） |
 | 字句検索、LLM なしのベンチマーク | どこでも |
+
+## 6. クラウドで詰まったことと、うまくいった進め方
+
+クラウドセッションで、やり方に詰まったことと、うまくいった進め方を書き足す（`AGENTS.md` の「文書と作業場所を散らかさない」）。
+
+- 2・3 節の表や手順が実際の環境と違っていたら、ここに足すだけでなく、その表や手順も直す。
+- Object-Routing-Research の作業で見つかったことは、その [cloud_sessions.md](https://github.com/kota-kawa/Object-Routing-Research/blob/main/docs/knowledge/cloud_sessions.md) に書く。
+- 1 項目は次の形で書く。新しい項目を下に足す。
+
+```
+### 日付（Claude Code か Codex）: 一行の要約
+- 状況: 何をしようとして、何が起きたか（エラー文は要点だけ）
+- 原因: 分かっていれば
+- 進め方: どう抜けたか、うまくいった手順とコマンド。抜けられていなければ、試したことと「未解決」
+```
