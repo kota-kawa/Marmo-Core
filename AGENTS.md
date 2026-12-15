@@ -35,7 +35,7 @@ Marmo-Core は、Object Routing を実装する公開 Python ライブラリで�
 - `docs/knowledge/debugging.md`／実モデル・検索・CLI・パッケージングの不具合の切り分け手順／動作がおかしいときの最初の手がかり。
 - `docs/knowledge/contracts-and-compatibility.md`／公開 API、リソース定義、状態ファイル、監査ログ、CLI 終了コードの互換性契約と変更手順／これらの表面に触る変更の前に読む。
 - `docs/knowledge/parallel_work.md`／サブエージェントと git worktree で作業を分ける判断基準と、分けた後の運用手順／並行作業をするときに読む。
-- `docs/knowledge/experiment_runbook.md`／実験の段取り、評価設計の約束、Claude Code クラウドセッションとローカル PC での LLM・計算資源・長時間ジョブの扱いの違い／ベンチマークや評価実験を始める・再開する前に読む。
+- `docs/knowledge/experiment_runbook.md`／実験の段取り、評価設計の約束、クラウドセッション（Claude Code、Codex）とローカル PC での LLM・計算資源・長時間ジョブの扱いの違い／ベンチマークや評価実験を始める・再開する前に読む。
 - `docs/knowledge/lessons_from_history.md`／git 履歴と PR から抽出した過去の失敗と教訓／同じ轍を踏まないために、該当領域を触る前に読む。
 - `docs/task-sufficient-routing.md`／研究用の要求充足・集合選択・最終文脈検査の契約と制限／GoalAwareSetSelector と依存保持 compiler を利用・変更するとき。
 - `docs/threat-model.md`／信頼境界・想定脅威・リリース前レビューの記録／権限、副作用、ポリシー、シークレット、HITL に触る変更で読む。

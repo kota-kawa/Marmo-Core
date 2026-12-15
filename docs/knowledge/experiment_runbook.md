@@ -1,10 +1,12 @@
 # 実験の進め方（ランブック）
 
-検索・選択・ルーティングの実験を、Claude Code のクラウドセッションとローカル PC のどちらでも
+検索・選択・ルーティングの実験を、クラウドセッション（Claude Code、Codex）とローカル PC のどちらでも
 迷わず再開できるようにするための手順。評価設計の約束事は環境によらず共通で、違うのは
 LLM の呼び方、計算資源、長時間ジョブの守り方である。
 
 「検証済み」はこの手順で実際に動かした環境、「未検証」は推奨だが手順をまだ通していないもの。
+「公式文書」は、各サービスの公式の文書で確かめたことで、日付はその確認日である。実際の環境と食い違ったら、
+実際の環境を書き、文書の側の記述は消す。
 過去の失敗の具体例は `lessons_from_history.md`、各ベンチマークのコマンドと結果の読み方は
 `benchmarks/README.md`（英語版 `benchmarks/README.en.md`）にある。
 
@@ -67,8 +69,9 @@ python3 benchmarks/run_forgery_benchmark.py                                  # L
 | 並列度 | 6〜8 並列で約 1.4 呼び出し/秒（Sonnet。Haiku も同程度） |
 | ベンチマークで使えるモデル | **Haiku 5.5 だけ**（`--model haiku`。2026-11 時点で `claude-haiku-5-5` を指す）。Sonnet は使わない |
 | 利用上限 | 5 時間ごとの上限と週の上限がある。`You've hit your 5-hour limit` などで失敗する。Sonnet は約 1,100 回で 5 時間の上限に達した（2026-11） |
-| 外部ネットワーク | プロキシ経由で HuggingFace（データとモデル）と PyPI に届く |
-| 持続性 | ワーカーが再起動すると、裏で動くプロセスが止まる。リポジトリ内のファイル（`benchmarks/cache/` を含む）と scratchpad は残る |
+| 外部ネットワーク | プロキシ経由で HuggingFace（データとモデル）と PyPI に届いた（2026-11）。公式文書（2026-12-15）では、既定の「Limited」が許可する先は PyPI、GitHub、`*.amazonaws.com` などで、`huggingface.co` は含まれない。届かないときは、環境の設定で許可するか「Full」にする |
+| 持続性 | ワーカーが再起動すると、裏で動くプロセスが止まる。リポジトリ内のファイル（`benchmarks/cache/` を含む）と scratchpad は残る。ただし公式文書（2026-12-15）では、使われない時間が続くと VM が回収され、ファイルが失われることがある。結果とキャッシュは区切りごとに push する |
+| シークレット | 公式文書（2026-12-15）では、環境の設定に置いた環境変数は、その環境を使える人すべてに見える。API キーを置かず、`claude -p` で呼ぶ |
 
 - **LLM の呼び方**: 評価対象と同じライブラリ部品（`LLMQueryDecomposer`、`LLMSetSelector` など）を、
   `ClaudeCLIProvider` で動かす。
@@ -106,13 +109,32 @@ python3 benchmarks/run_forgery_benchmark.py                                  # L
 - **待ち方**: シェルの `sleep` による待機はブロックされる。`run_in_background` で `until` ループを回すか、
   Monitor を使う。前景のコマンドは 10 分で打ち切られる。
 - **使えないもの**:
-  - Docker デーモンが無い。Docker ジョブの失敗は、`Dockerfile` と `.dockerignore` が作るファイル構成を
+  - Docker デーモンが無かった（2026-11）。公式文書（2026-12-15）には Docker が入っているとあるので、
+    セッションで `docker info` を確かめる。使えないときは、`Dockerfile` と `.dockerignore` が作るファイル構成を
     手元に再現してテストする。
   - ベンチマーク extra が入れた numpy の型定義で、システムの mypy が止まる。numpy の無い venv で
     `mypy marmo_core` を回す。
 - **GitHub**: issue と PR は MCP の GitHub ツールで扱う。push できるのはセッションで許可されたブランチだけである。
+  公式文書（2026-12-15）では、GitHub の中継はタグの push とブランチの削除を拒否する。研究ブランチの commit に
+  付ける「exp/」のタグと、マージ後のブランチの削除は、ローカル PC で行う。
+- **Object-Routing-Research の実験**: 準備の手順と LLM の呼び方は、その
+  [cloud_sessions.md](https://github.com/kota-kawa/Object-Routing-Research/blob/main/docs/knowledge/cloud_sessions.md) にある。
 
-## 3. ローカル PC（未検証の推奨を含む）
+## 3. Codex のクラウド（未検証）
+
+2026-12-15 に公式文書で確かめたことだけを書く。このリポジトリの手順をまだ通していない。
+
+| 項目 | 公式文書での挙動 |
+|---|---|
+| LLM | `codex exec` で GPT のモデルを呼ぶ。`claude` は無い。このリポジトリの benchmark には Codex で呼ぶ部品が無い。Object-Routing-Research の [benchmarks/_cli_llm.py](https://github.com/kota-kawa/Object-Routing-Research/blob/main/benchmarks/_cli_llm.py) にある |
+| シークレット | 準備用のスクリプトだけに渡り、エージェントが動く段階では消される。普通の環境変数は残る |
+| 外部ネットワーク | エージェントが動く段階では、既定で切られている。許可する先を選べ、HTTP の方法も GET などに制限できる。モデルを呼ぶ（POST）ときは制限しない |
+| 依存の導入 | ネットワークのある準備用のスクリプトで行う。準備した環境は最大 12 時間ほど使い回される |
+| 指示ファイル | `AGENTS.md` を読む |
+
+- Codex のクラウドの中で `codex exec` がサインイン済みかどうかは、確かめていない。
+
+## 4. ローカル PC（未検証の推奨を含む）
 
 | 項目 | クラウドとの違い |
 |---|---|
@@ -138,13 +160,14 @@ python3 benchmarks/run_forgery_benchmark.py                                  # L
 - **費用**: LLM API と GPU インスタンスは従量課金である。分解・ラベル付けの呼び出し数（クエリ数 × 段数）を先に見積もり、
   dev の一部で試してから全件に広げる。
 
-## 4. 使い分け
+## 5. 使い分け
 
 | やりたいこと | 向いている環境 |
 |---|---|
-| Haiku で足りる LLM 段（分解、再ランク、集合選択、判定） | クラウド（API キー不要、Haiku 5.5 だけ）。上限に達したらローカルの CLI か API |
+| Haiku で足りる LLM 段（分解、再ランク、集合選択、判定） | Claude Code のクラウド（API キー不要、Haiku 5.5 だけ）。上限に達したらローカルの CLI か API |
+| GPT のモデル（GPT-6 Luna など）を `codex exec` で呼ぶ測定 | Codex のクラウド（未検証）か、ローカルの Codex CLI |
 | Sonnet など Haiku 以外の Claude を使う測定、評価対象と別のモデルによるラベル付け | ローカル（Claude Code CLI か API） |
 | Claude 以外のモデルとの比較、第 2 アノテータ | ローカル（OpenAI 互換 API か Bedrock） |
 | base 級以上の埋め込みモデル | ローカルの GPU か AWS の GPU インスタンス |
-| Docker イメージでの確認 | ローカル |
-| 字句検索、LLM なしのベンチマーク | どちらでも |
+| Docker イメージでの確認 | ローカル（クラウドで Docker が使えるかはセッションで確かめる） |
+| 字句検索、LLM なしのベンチマーク | どこでも |
