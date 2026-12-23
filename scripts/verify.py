@@ -85,7 +85,7 @@ def state(base):
 
 
 def checks(changed, quick):
-    names = ["check_doc_paths", "check_env_documentation", "check_boundaries", "release_check"]
+    names = ["check_guards", "check_doc_paths", "check_env_documentation", "check_boundaries", "release_check"]
     commands = [[PY, f"scripts/{name}.py"] for name in names]
     if quick:
         check_all(commands)

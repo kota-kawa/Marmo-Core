@@ -1,5 +1,6 @@
 #!/bin/sh
 # Inspect the exact tips being pushed, including non-HEAD refs.
+unset $(git rev-parse --local-env-vars)
 top=$(git rev-parse --show-toplevel) || exit 1
 command -v python3 > /dev/null 2>&1 || {
   echo "pre-push: python3 not found, so the static checks could not run (push with --no-verify to skip them)" >&2

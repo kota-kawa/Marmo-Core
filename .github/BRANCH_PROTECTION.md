@@ -30,9 +30,7 @@ GitHub Actions は無効。再開するまでは開発規約の「検証の入�
 
 ## 運用上の注意
 
-- CI の `concurrency` は同じ ref の実行中ジョブを打ち切る（`cancel-in-progress: true`）。
-  `main` に連続してマージすると中間コミットの実行が打ち切られるので、リリースタグを打つ前に
-  `main` の最新コミットの CI が完了して緑であることを確認する。
+- Actions 再開後は同一 PR の古いジョブだけを打ち切る。main の実行は SHA ごとに分け、リリース前に対象 SHA の成功を確認する。
 - `release.yml` は `v*` タグの push で走り、タグと同梱バージョンが一致しないと止まる。
   PyPI への公開は `v*` タグの push だけが対象で、同じタグのコミットで `ci.yml` を
   `workflow_call` で再実行した全ジョブ（上表）が成功しないと走らない。`workflow_dispatch`

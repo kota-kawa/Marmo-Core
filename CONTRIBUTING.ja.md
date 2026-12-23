@@ -31,6 +31,9 @@ python -W error::ResourceWarning -m unittest discover -s tests
 
 ## CI のローカル再現
 
+Actions は停止中です。開発環境を有効化し、PR 前に `python scripts/verify.py` を実行します。軽量検査は `--static`、検査済みの版の照合は `--require <完全なhead SHA>` を使います。
+
+
 CI では、対応するすべての Python バージョンでテストスイートを実行し、以下の静的解析とリリース検査も実行します。プルリクエストを作成する前に実行してください。
 
 ```bash

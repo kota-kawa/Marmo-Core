@@ -73,4 +73,4 @@ git -C /path/to/Marmo-Core pull --ff-only                  # 主作業ツリー�
 - `research/*` ブランチを消す前に、`Object-Routing-Research` が固定している commit に `exp/` タグが
   付いていることを確かめる（`AGENTS.md` の「文書と作業場所を散らかさない」）。
 
-`main` への連続マージは、直前のマージの CI 完了を待ってから行う（`AGENTS.md`）。
+ベース更新のたびに対象の差分を取り直し、開発規約「検証の入口」に従って検査する。
