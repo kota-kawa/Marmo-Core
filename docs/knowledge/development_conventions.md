@@ -3,6 +3,40 @@
 コードを変更する作業の規約の正本。該当する節を着手前に確認する。全体像は `ARCHITECTURE.md`、契約の変更は
 `contracts-and-compatibility.md`、過去の失敗は `lessons_from_history.md`。
 
+
+## 検証の入口
+
+| 作業 | 確認 |
+|---|---|
+| 開始 | `git fetch origin main`、`git status -sb -uall`、`git worktree list`。主ツリーは編集せず最新の origin/main から担当ツリーを作る |
+| 編集・push | 対象を絞って確認し、`python3 scripts/verify.py --static` で文書、設定、凍結物、制限ファイルを点検する |
+| PR 前 | 意図した変更をコミットし、基準を取り込んで `python3 scripts/verify.py`。クリーンな状態で成功したときだけ worktree の Git 管理領域に HEAD とベース SHA を記録する |
+| PR 作成・マージ直前 | 再取得後に `python3 scripts/verify.py --require <対象の完全なSHA>`。作成前は push 先、マージ前は GitHub の PR head と照合。別のベースは全工程で `--base <ref>` を指定。合格はマージ許可を意味しない |
+| レビュー | `git diff origin/main...HEAD` で実際の PR 全体を渡す。修正や競合解消後は検査と変更箇所のレビューをやり直す |
+
+フックは clone ごとに `git config --get core.hooksPath` を確認し、未設定なら `git config core.hooksPath .githooks` で有効化する。
+既存設定は上書きしない。push 対象の先端ごとに検査し、主ブランチへの直接 push は止める。
+Claude Code のフックは明示的な秘密ファイル操作と未検証の PR 操作を一部検出する補助。別クライアントや間接操作にも効く保証はない。
+環境ファイルやリンクは上書きしない。例外、監査ログ、キャッシュ、スナップショット、添付物にも実際の秘密や非公開データを残さない。
+凍結一覧は `scripts/frozen.json` の Git blob ID で照合する。除外や基準の変更でエラーを消さない。AGENTS.md は150行以内にし、詳細はこの文書または知見の索引に置く。
+
+
+開発用 extra を導入した Python 3.11 以上の環境を有効化する。静的検査には依存方向、循環、モデル・実行呼び出し数も含む。
+全検査では実入力、Ruff、mypy、配布対象、全 unittest を確認。配布内容の変更時は build と成果物検査も行う。Docker と他の Python 版、wheel 単独の動作は別環境で記録する。
+公開 API や信頼境界が変わるなら互換性、変更履歴、権限・副作用、再開時の記録まで確認する。実行時依存には開発ツールを加えない。
+
+### AI 呼び出しと影響範囲
+
+| 入口 | 判断と後続の確認 |
+|---|---|
+| `marmo_core/llm_routing.py` | HyDE、再順位、カタログ検索から集合選択まで。候補、説明の短縮、未知 ID、棄権・上申、制約違反、余分な資源を見る |
+| `marmo_core/decomposition.py`、`marmo_core/planner.py` | 依頼分割と計画。未宣言の必要資源、否定、曖昧さ、誤った権限拡大を確認する |
+| `marmo_core/kernel.py`、`marmo_core/providers.py` | モデルに届くツール、応答解釈、実行前後のポリシー、HITL、費用、失敗時の挙動を確認する |
+
+`python scripts/check_prompts.py` は合成入力の実リクエストを照合する。意図した変更だけ `--write` で更新し、差分と下流の評価を確認する。
+本番入力や正解を例に追加しない。未見の言い換え、似た語でも目的が違う依頼、日英、権限差を対にして比較する。
+失敗時は最初に外れた処理、見逃した理由、同じ判断を使う他経路を確認する。次の手法が増えたときに必要な変更も見積もり、共通の判断は担当モジュールに置く。
+
 ## プロジェクト構成
 
 - `marmo_core/`: ライブラリ本体。単一パッケージ、サブパッケージは `sample_resources/` のみ。
@@ -152,3 +186,37 @@ CI（`.github/workflows/ci.yml`）は Python 3.11〜3.14 でテストを回し�
 
 限界: いずれもモデルの確率的な挙動を保証しない。「テストが通った」ではなく「何をどの入力で
 確認し、何を確認できていないか」を書く。
+
+## 資料一覧
+
+各行は「パス／内容の区分／いつ参照するか、または何に使わないか」の型で書く。
+
+- `README.md`／公開向けの概要・インストール・Quickstart・CLI と `.env` の使い方／利用者視点の説明を確認・修正するとき。内部設計の正本としては扱わず、実装との差分が見つかった場合は公開向け説明として修正する。
+- `ARCHITECTURE.md`／レイヤー構成、`Kernel.run_goal` と CLI のリクエスト経路、契約と境界、拡張ポイントをまとめた内部設計の正本／複数モジュールにまたがる変更で、必要な章を読む。
+- `docs/knowledge/development_conventions.md`／プロジェクト構成、ビルド・テストコマンド、実装規約、命名、責務分割、テスト方針、サブエージェントの指定、AI 出力の品質確認／コードを変更する作業の規約の正本。該当する節を着手前に確認する。
+- `docs/knowledge/README.md`／再利用可能な知見の索引／調べ物の出発点。作業ログや一時的な状態は追加しない。
+- `docs/knowledge/debugging.md`／実モデル・検索・CLI・パッケージングの不具合の切り分け手順／動作がおかしいときの最初の手がかり。
+- `docs/knowledge/contracts-and-compatibility.md`／公開 API、リソース定義、状態ファイル、監査ログ、CLI 終了コードの互換性契約と変更手順／これらの表面に触る変更の前に読む。
+- `docs/knowledge/parallel_work.md`／サブエージェントと git worktree で作業を分ける判断基準と、分けた後の運用手順／並行作業をするときに読む。
+- `docs/knowledge/experiment_runbook.md`／実験の段取り、評価設計の約束、クラウドセッション（Claude Code、Codex）とローカル PC での LLM・計算資源・長時間ジョブの扱いの違い、クラウドで詰まったこととうまくいった進め方の記録／ベンチマークや評価実験を始める・再開する前に読む。
+- `docs/knowledge/lessons_from_history.md`／git 履歴と PR から抽出した過去の失敗と教訓／同じ轍を踏まないために、該当領域を触る前に読む。
+- `docs/task-sufficient-routing.md`／研究用の要求充足・集合選択・最終文脈検査の契約と制限／GoalAwareSetSelector と依存保持 compiler を利用・変更するとき。
+- `docs/threat-model.md`／信頼境界・想定脅威・リリース前レビューの記録／権限、副作用、ポリシー、シークレット、HITL に触る変更で読む。
+- `docs/connectors.md`、`docs/local-resource-packages.md`／利用者向けマニュアル／実装の責務や内部挙動を確認する資料としては使わない。
+- `benchmarks/README.md`／ベンチマークの実行方法、シナリオ設計、測定結果と読み方／検索・選択・ルーティングの挙動を変えるときに、比較の基準として読む。数値は隣の `benchmarks/results/*.json` の同一実行から取る。
+- `CONTRIBUTING.md`／公開向けの開発環境構築、CI の再現、リリース手順／外部コントリビューターに見せる手順を確認・修正するとき。
+- `SECURITY.md`／脆弱性報告の窓口とスコープ／セキュリティ報告の扱いを確認するとき。
+- `CHANGELOG.md`／リリースごとの変更履歴（Keep a Changelog 形式）／利用者に見える変更の記録先。過去のパスを含むので、現在のリポジトリ構成の根拠には使わない。
+- `.github/BRANCH_PROTECTION.md`／`main` の保護設定と必須 CI チェックの記録／マージ条件や CI ゲートを確認・変更するときに参照する。
+- `.github/PULL_REQUEST_TEMPLATE.md`／PR 本文の型／PR を作るときに埋める。
+
+設計判断（ADR）は `docs/decisions/README.md` が索引である。判断を変更・追加するときは既存 ADR を確認し、理由と影響を更新・記録する。次の対象を変更するときは、先に該当する ADR を読む。
+
+- `docs/decisions/0008-timeout-outcome-is-uncertain.md`／timeout 後の不明な副作用と実行方式の判断／期限切れ処理・回復動作を変更するとき。
+- `docs/decisions/0009-task-budget-reservations.md`／タスク予算の単位・予約・精算と再開時の不変条件／予算処理を変更するとき。
+- `docs/decisions/0010-execution-snapshot.md`／選択済み Resource と再開時の fingerprint 検証／task resume の実行契約を変更するとき。
+- `docs/decisions/0011-agent-execution-backends-and-structured-tasks.md`／Agent backend と dependency-scoped child Kernel の判断／Agent 実行契約を変更するとき。
+- `docs/decisions/0012-multi-intent-retrieval-and-coverage-selection.md`／クエリ分解検索とファセット被覆による集合選択の判断と ToolRet での根拠／`DecomposedRetriever`・`CoverageSetSelector` や集合サイズの決め方を変更するとき。
+- `docs/decisions/0014-gate-aware-selection.md`／ゲートが必ず拒否する候補を Selector が選ばず escalate の理由にもしない判断（opt-in）と、既定化を見送った根拠／`SelectionContext.policy`、`static_denials`、`Kernel(gate_aware_selection)` を変更するとき。
+- `docs/decisions/0015-execution-right-and-call-journal.md`／タスクの実行権（排他）、呼び出しジャーナル、キャンセル後の終端状態、予算予約の原子性の判断／`StateStore.execution`、`call` event、`closed_calls`、`Kernel._transition` を変更するとき。
+- `docs/decisions/0016-mcp-gateway-outside-the-kernel.md`／MCP ゲートウェイ（`MCPGatewayServer`、`marmo mcp-serve`）が Kernel の外で通すゲートと、承認が要る操作を拒否する判断／`mcp_server.py`、または Kernel の候補プール・制約適用・Tool 実行の手順を変更するとき。

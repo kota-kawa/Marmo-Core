@@ -49,6 +49,9 @@ The merge conditions and the required CI jobs are recorded in
 
 ## Reproducing CI locally
 
+Actions is disabled. In an activated development environment use `python scripts/verify.py` before opening a PR. Use `--static` for a quick check and `--require <full-head-SHA>` to confirm the checked revision.
+
+
 CI runs the test suite on every supported Python version, plus the static and
 release checks below. Run these before opening a pull request:
 

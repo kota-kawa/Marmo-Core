@@ -34,6 +34,13 @@ python -W error::ResourceWarning -m unittest discover -s tests
 
 <!-- 既定値・終了コード・スコア・公開 API の変化、互換性への影響、レビューで特に見てほしい点。 -->
 
+## 検査対象と影響 / Verification scope and impact
+
+<!-- 検査した head・base SHA、フック、対象外・未実行・スキップ理由、再レビューした変更。
+     不具合は原因・見逃し・類似経路・再発防止。変更した責務と廃止した経路、利用者の最終結果。
+     AI は未見例、モデル・条件・費用、失敗理由、既存ケースの退行、確認できなかった点。
+     Include verified revisions, scope, skips, regressions, final outcomes and any remaining gaps. -->
+
 ## レビュー / Review
 
 <!-- レビュー用サブエージェントの結果と反映内容。ドキュメントだけの変更で省略した場合はその旨。 -->
