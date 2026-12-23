@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": ["Read(./.env)", "Edit(./.env)", "Read(../.private/**)"]
+  },
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "Read|Edit|Write|Grep|Glob|NotebookEdit|Bash|mcp__.*__(create_pull_request|merge_pull_request)",
+      "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/guard_tools.py\""}]
+    }]
+  }
+}

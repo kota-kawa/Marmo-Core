@@ -14,8 +14,8 @@ permissions:
 # called run gets its own group and neither cancels nor is cancelled by the
 # CI run that the same tag push starts directly.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -26,29 +26,30 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: python -m pip install '.[dev]'
-      - run: python -W error::ResourceWarning -m unittest discover -s tests
+      - run: python -W error::ResourceWarning scripts/run_tests.py
 
   release:
     name: Static and release checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.14"
           cache: pip
       - run: python -m pip install '.[dev]'
       - run: ruff check marmo_core tests scripts tools
       - run: mypy marmo_core
-      - run: python scripts/release_check.py
-      - run: python scripts/check_doc_paths.py
-      - run: python scripts/check_env_documentation.py
+      - run: python scripts/verify.py --static
+      - run: python scripts/check_prompts.py
       - run: check-manifest
       - run: python -m build
       - run: python -m twine check dist/*
@@ -75,8 +76,8 @@ jobs:
     name: Exact and HNSW vector indexes
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.14"
           cache: pip
@@ -97,6 +98,6 @@ jobs:
     name: Docker
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: docker build --tag marmo-core:ci .
       - run: docker run --rm marmo-core:ci python -m unittest discover -s tests

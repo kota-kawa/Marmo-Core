@@ -1,0 +1,5 @@
+{
+  "tests/fixtures/compat/v0.3.0/public_api.txt": "1ee1736cf7d779c4e516e3552db5f49ab0143fed",
+  "tests/fixtures/compat/v0.3.0/resource.json": "b2368526cac33fd95b5ec8b57e8aa04d8dc36e9d",
+  "tests/fixtures/compat/v0.3.0/state.jsonl": "85786bc4ed764309fda92721c619def9eb5662cb"
+}

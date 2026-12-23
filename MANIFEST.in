@@ -22,4 +22,5 @@ include benchmarks/*.py
 include benchmarks/corpus/set_corpus.json
 recursive-include benchmarks/results *.json
 include scripts/*.py
+include scripts/frozen.json
 recursive-include tests *.json *.jsonl *.py *.txt

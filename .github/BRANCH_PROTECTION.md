@@ -12,12 +12,12 @@
 
 ## 必須 CI チェック（`.github/workflows/ci.yml`）
 
-PR が `main` に入る前に、次のジョブが緑であること。
+GitHub Actions は無効。再開するまでは開発規約の「検証の入口」に沿って手元で検査し、未確認の環境も PR に書く。再開後に必要なジョブは下表のとおり。
 
 | ジョブ名 | 内容 |
 |---|---|
-| `Python 3.11` 〜 `Python 3.14` | `python -W error::ResourceWarning -m unittest discover -s tests` |
-| `Static and release checks` | `ruff check`、`mypy marmo_core`、`release_check.py`、`check_doc_paths.py`、`check_env_documentation.py`、`check-manifest`、`build`、`twine check`、`check-wheel-contents`、新しい仮想環境に wheel を導入して checkout 外から import と `marmo --version` / `marmo-core --help` を実行する smoke test |
+| `Python 3.11` 〜 `Python 3.14` | `python -W error::ResourceWarning scripts/run_tests.py` |
+| `Static and release checks` | `ruff check`、`mypy marmo_core`、`verify.py --static`（凍結・依存境界・文書・設定・リリース）、`check_prompts.py`、`check-manifest`、`build`、`twine check`、`check-wheel-contents`、新しい仮想環境に wheel を導入して checkout 外から import と `marmo --version` / `marmo-core --help` を実行する smoke test |
 | `Exact and HNSW vector indexes` | `'.[benchmark-ann]'`（usearch と NumPy）を導入して `tests/test_vector_index.py` を実行し、1 件でもスキップされたら失敗 |
 | `Docker` | イメージをビルドし、コンテナ内でテストを実行 |
 
@@ -30,9 +30,7 @@ PR が `main` に入る前に、次のジョブが緑であること。
 
 ## 運用上の注意
 
-- CI の `concurrency` は同じ ref の実行中ジョブを打ち切る（`cancel-in-progress: true`）。
-  `main` に連続してマージすると中間コミットの実行が打ち切られるので、リリースタグを打つ前に
-  `main` の最新コミットの CI が完了して緑であることを確認する。
+- Actions 再開後は同一 PR の古いジョブだけを打ち切る。main の実行は SHA ごとに分け、リリース前に対象 SHA の成功を確認する。
 - `release.yml` は `v*` タグの push で走り、タグと同梱バージョンが一致しないと止まる。
   PyPI への公開は `v*` タグの push だけが対象で、同じタグのコミットで `ci.yml` を
   `workflow_call` で再実行した全ジョブ（上表）が成功しないと走らない。`workflow_dispatch`
