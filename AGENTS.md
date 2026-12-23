@@ -42,41 +42,15 @@ Marmo-Core は、Object Routing を実装する公開 Python ライブラリで�
 
 ## ドキュメントの参照先
 
-各行は「パス／内容の区分／いつ参照するか、または何に使わないか」の型で書く。
-
-- `README.md`／公開向けの概要・インストール・Quickstart・CLI と `.env` の使い方／利用者視点の説明を確認・修正するとき。内部設計の正本としては扱わず、実装との差分が見つかった場合は公開向け説明として修正する。
-- `ARCHITECTURE.md`／レイヤー構成、`Kernel.run_goal` と CLI のリクエスト経路、契約と境界、拡張ポイントをまとめた内部設計の正本／複数モジュールにまたがる変更で、必要な章を読む。
-- `docs/knowledge/development_conventions.md`／プロジェクト構成、ビルド・テストコマンド、実装規約、命名、責務分割、テスト方針、サブエージェントの指定、AI 出力の品質確認／コードを変更する作業の規約の正本。該当する節を着手前に確認する。
-- `docs/knowledge/README.md`／再利用可能な知見の索引／調べ物の出発点。作業ログや一時的な状態は追加しない。
-- `docs/knowledge/debugging.md`／実モデル・検索・CLI・パッケージングの不具合の切り分け手順／動作がおかしいときの最初の手がかり。
-- `docs/knowledge/contracts-and-compatibility.md`／公開 API、リソース定義、状態ファイル、監査ログ、CLI 終了コードの互換性契約と変更手順／これらの表面に触る変更の前に読む。
-- `docs/knowledge/parallel_work.md`／サブエージェントと git worktree で作業を分ける判断基準と、分けた後の運用手順／並行作業をするときに読む。
-- `docs/knowledge/experiment_runbook.md`／実験の段取り、評価設計の約束、クラウドセッション（Claude Code、Codex）とローカル PC での LLM・計算資源・長時間ジョブの扱いの違い、クラウドで詰まったこととうまくいった進め方の記録／ベンチマークや評価実験を始める・再開する前に読む。
-- `docs/knowledge/lessons_from_history.md`／git 履歴と PR から抽出した過去の失敗と教訓／同じ轍を踏まないために、該当領域を触る前に読む。
-- `docs/task-sufficient-routing.md`／研究用の要求充足・集合選択・最終文脈検査の契約と制限／GoalAwareSetSelector と依存保持 compiler を利用・変更するとき。
-- `docs/threat-model.md`／信頼境界・想定脅威・リリース前レビューの記録／権限、副作用、ポリシー、シークレット、HITL に触る変更で読む。
-- `docs/connectors.md`、`docs/local-resource-packages.md`／利用者向けマニュアル／実装の責務や内部挙動を確認する資料としては使わない。
-- `benchmarks/README.md`／ベンチマークの実行方法、シナリオ設計、測定結果と読み方／検索・選択・ルーティングの挙動を変えるときに、比較の基準として読む。数値は隣の `benchmarks/results/*.json` の同一実行から取る。
-- `CONTRIBUTING.md`／公開向けの開発環境構築、CI の再現、リリース手順／外部コントリビューターに見せる手順を確認・修正するとき。
-- `SECURITY.md`／脆弱性報告の窓口とスコープ／セキュリティ報告の扱いを確認するとき。
-- `CHANGELOG.md`／リリースごとの変更履歴（Keep a Changelog 形式）／利用者に見える変更の記録先。過去のパスを含むので、現在のリポジトリ構成の根拠には使わない。
-- `.github/BRANCH_PROTECTION.md`／`main` の保護設定と必須 CI チェックの記録／マージ条件や CI ゲートを確認・変更するときに参照する。
-- `.github/PULL_REQUEST_TEMPLATE.md`／PR 本文の型／PR を作るときに埋める。
-
-設計判断（ADR）は `docs/decisions/README.md` が索引である。判断を変更・追加するときは既存 ADR を確認し、理由と影響を更新・記録する。次の対象を変更するときは、先に該当する ADR を読む。
-
-- `docs/decisions/0008-timeout-outcome-is-uncertain.md`／timeout 後の不明な副作用と実行方式の判断／期限切れ処理・回復動作を変更するとき。
-- `docs/decisions/0009-task-budget-reservations.md`／タスク予算の単位・予約・精算と再開時の不変条件／予算処理を変更するとき。
-- `docs/decisions/0010-execution-snapshot.md`／選択済み Resource と再開時の fingerprint 検証／task resume の実行契約を変更するとき。
-- `docs/decisions/0011-agent-execution-backends-and-structured-tasks.md`／Agent backend と dependency-scoped child Kernel の判断／Agent 実行契約を変更するとき。
-- `docs/decisions/0012-multi-intent-retrieval-and-coverage-selection.md`／クエリ分解検索とファセット被覆による集合選択の判断と ToolRet での根拠／`DecomposedRetriever`・`CoverageSetSelector` や集合サイズの決め方を変更するとき。
-- `docs/decisions/0014-gate-aware-selection.md`／ゲートが必ず拒否する候補を Selector が選ばず escalate の理由にもしない判断（opt-in）と、既定化を見送った根拠／`SelectionContext.policy`、`static_denials`、`Kernel(gate_aware_selection)` を変更するとき。
-- `docs/decisions/0015-execution-right-and-call-journal.md`／タスクの実行権（排他）、呼び出しジャーナル、キャンセル後の終端状態、予算予約の原子性の判断／`StateStore.execution`、`call` event、`closed_calls`、`Kernel._transition` を変更するとき。
-- `docs/decisions/0016-mcp-gateway-outside-the-kernel.md`／MCP ゲートウェイ（`MCPGatewayServer`、`marmo mcp-serve`）が Kernel の外で通すゲートと、承認が要る操作を拒否する判断／`mcp_server.py`、または Kernel の候補プール・制約適用・Tool 実行の手順を変更するとき。
+| 作業 | 参照先 |
+|---|---|
+| 実装・設計・互換性 | `ARCHITECTURE.md`、`docs/knowledge/development_conventions.md`、`docs/knowledge/contracts-and-compatibility.md` |
+| 検査・レビュー・公開 | 開発規約の「検証の入口」、`.github/PULL_REQUEST_TEMPLATE.md`、`CONTRIBUTING.md` |
+| 調査・手順・設計判断 | `docs/knowledge/README.md`、`docs/decisions/README.md`。詳細は開発規約末尾の資料一覧 |
 
 公開文書には翻訳版がある。手順、サポート範囲、評価上の主張を変更する場合は、同じ PR で両版を更新する。英語版は `ARCHITECTURE.en.md`、`benchmarks/README.en.md`、`docs/decisions/README.en.md` と同ディレクトリの英語版 ADR、`docs/local-resource-packages.en.md`。日本語版は `docs/connectors.ja.md`、`docs/threat-model.ja.md`、`CONTRIBUTING.ja.md`、`SECURITY.ja.md`。
 
-ドキュメントを追加・削除したら、同じコミットでこの一覧も更新する。文書内のパス参照が存在するかは `python3 scripts/check_doc_paths.py` が CI で検証する。
+ドキュメントを追加・削除したら、同じコミットで開発規約の資料一覧と関係する索引も更新する。文書内のパス参照が存在するかは `python3 scripts/check_doc_paths.py` が CI で検証する。
 
 ## ブランチ・コミット・PR
 
@@ -86,7 +60,7 @@ Marmo-Core は、Object Routing を実装する公開 Python ライブラリで�
 - PR のタイトルと本文は日本語と英語の両方を含める（PR titles and descriptions must include both Japanese and English）。タイトルは `<type>: <English summary> / <日本語要約>`。
 - PR 本文は `.github/PULL_REQUEST_TEMPLATE.md` に従い、変更内容、関連 issue（あれば）、テスト（実行したコマンドと結果）、判断が要るところ（既定値・終了コード・スコアの変化など利用者に見える差分）を書く。
 - 利用者に見える変更は `CHANGELOG.md` の `## [Unreleased]` に同じ PR で英語と日本語の両方を追記する。バージョン番号を上げるのはメンテナの判断であり、リリースコミットは別に切る（`CONTRIBUTING.md` の Releasing）。
-- CI ワークフローの `concurrency` は同じ ref の実行中ジョブを打ち切る。`main` に連続してマージすると中間コミットの CI が完了しないことがあるので、リリースタグを打つ前に `main` の最新コミットの CI が緑であることを確認する。
+- Actions 再開時には PR の古いジョブだけを取り消す。リリースタグを打つ前に対象 SHA の検査結果を確認する。
 
 ## 進め方
 
@@ -101,18 +75,7 @@ Marmo-Core は、Object Routing を実装する公開 Python ライブラリで�
 
 ## テストと検証
 
-- 全テストは十数秒で終わる。修正中は変更箇所に対応するテストモジュールだけを回してよいが、PR を作る前には CI と同じコマンドで全体を通す：
-
-  ```bash
-  python -W error::ResourceWarning -m unittest discover -s tests
-  ruff check marmo_core tests scripts tools
-  mypy marmo_core
-  python scripts/release_check.py
-  python scripts/check_doc_paths.py
-  python scripts/check_env_documentation.py
-  check-manifest
-  ```
-
+- 開発中は対象テストを、PR 前には開発環境で `python scripts/verify.py` を実行する。PR 作成・マージ直前に検査済み SHA を照合する。手順は開発規約「検証の入口」。
 - `-W error::ResourceWarning` は省略しない。CI がこの形で走るため、閉じ忘れたファイルやソケットはアサーションが通っても落ちる。
 - 手元の Python が `requires-python` の下限（現在 3.11）より新しい場合は、下限のインタープリタでも全テストを回す（`docs/knowledge/development_conventions.md` の「コマンド」）。無ければ PR 本文にその旨を書き、CI の下限のジョブを確認する。
 - 不具合の修正には回帰テストを付け、「修正を戻すとそのテストが落ちる」ことを確認する。モック LLM のテストだけでは実プロバイダとの不整合は検出できない（`docs/knowledge/lessons_from_history.md`）。
